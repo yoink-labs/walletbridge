@@ -280,3 +280,66 @@ extension DeliveryTests {
         XCTAssertTrue(requests.isEmpty)
     }
 }
+
+extension CoreTests {
+    func testBookedDebtAndAvailableAreIndependent() {
+        var card = WalletAccount(id: "card", name: "Apple Card", isLiability: true)
+        XCTAssertNil(card.displayedAmount)
+        let older = now.addingTimeInterval(-60)
+        card.observe(Balance(amount: 950, currency: "USD", type: "available", observed: now))
+        XCTAssertEqual(card.balanceLabel, "Available balance")
+        card.observe(Balance(amount: -50, currency: "USD", type: "booked", observed: older))
+        card.observe(Balance(amount: -60, currency: "USD", type: "booked", observed: older.addingTimeInterval(-1)))
+        card.observe(Balance(amount: 940, currency: "USD", type: "available", observed: older))
+        XCTAssertEqual(card.balanceLabel, "Amount owed")
+        XCTAssertEqual(card.displayedAmount, 50)
+        XCTAssertEqual(card.balance?.amount, -50)
+        XCTAssertEqual(card.available?.amount, 950)
+        card.observe(Balance(amount: 25, currency: "USD", type: "booked", observed: now))
+        XCTAssertEqual(card.balanceLabel, "Credit balance")
+        XCTAssertEqual(card.displayedAmount, 25)
+        var cash = WalletAccount(id: "cash", name: "Apple Cash")
+        cash.observe(Balance(amount: -12, currency: "USD", type: "booked", observed: older))
+        cash.observe(Balance(amount: 80, currency: "GBP", type: "booked", observed: now))
+        XCTAssertEqual(cash.displayedAmount, -12)
+        XCTAssertEqual(cash.balanceLabel, "Booked balance")
+    }
+
+    func testAccountHistoryIsScopedAndDropsRevokedAccounts() async throws {
+        var ledger = try await demo.snapshot()
+        let month = try XCTUnwrap(report.calendar.dateInterval(of: .month, for: now))
+        let all = ledger.activity(for: "demo-card")
+        let current = ledger.activity(for: "demo-card", interval: month)
+        XCTAssertGreaterThan(all.count, current.count)
+        XCTAssertTrue(current.allSatisfy { $0.account == "demo-card" && report.month($0.date) == month.start })
+        XCTAssertTrue(current.contains { $0.status == .pending })
+        XCTAssertTrue(current.contains { $0.category == .payment })
+        XCTAssertEqual(current.map(\.date), current.map(\.date).sorted(by: >))
+        let prior = DateInterval(start: report.month(now, offset: -1), end: month.start)
+        XCTAssertTrue(ledger.activity(for: "demo-card", interval: prior).allSatisfy { $0.date < month.start })
+        ledger.accounts.removeAll { $0.id == "demo-card" }
+        XCTAssertTrue(ledger.activity(for: "demo-card").isEmpty)
+        XCTAssertFalse(ledger.activity(for: "demo-cash").isEmpty)
+    }
+
+    func testReconnectRemembersChoiceWithoutStoringAccounts() throws {
+        final class MemoryDefaults: UserDefaults {
+            var values = [String: Bool]()
+            override func bool(forKey key: String) -> Bool { values[key] ?? false }
+            override func set(_ value: Bool, forKey key: String) { values[key] = value }
+            override func removeObject(forKey key: String) { values[key] = nil }
+        }
+        let defaults = MemoryDefaults()
+        let choice = WalletConnection(defaults: defaults)
+        XCTAssertNil(choice.resume(current: nil, delivery: nil))
+        choice.enabled = true
+        XCTAssertEqual(defaults.values, ["reconnectWallet": true])
+        let relaunched = WalletConnection(defaults: defaults)
+        XCTAssertEqual(relaunched.resume(current: nil, delivery: nil), .wallet)
+        XCTAssertEqual(relaunched.resume(current: nil, delivery: .demo), .demo)
+        XCTAssertNil(relaunched.resume(current: .selection, delivery: nil))
+        XCTAssertEqual(relaunched.resume(current: .demo, delivery: nil), .demo)
+        relaunched.enabled = false
+        XCTAssertNil(choice.resume(current: nil, delivery: nil))
+    }
+}

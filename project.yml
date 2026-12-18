@@ -25,7 +25,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yoinklabs.walletbridge
         DEVELOPMENT_TEAM: 64PUT29XZ8
-        CURRENT_PROJECT_VERSION: 2
+        CURRENT_PROJECT_VERSION: 3
         CODE_SIGN_ENTITLEMENTS: Signing/Picker.entitlements
         MARKETING_VERSION: "0.1"
         SWIFT_VERSION: 5.0

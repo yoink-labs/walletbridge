@@ -22,7 +22,9 @@ struct WalletSource: LedgerSource {
         try checkAvailability()
         guard try await store.authorizationStatus() == .authorized else { throw AccessError.revoked }
         return try await store.accounts(query: AccountQuery()).filter {
-            $0.currencyCode == "USD" && ["Apple Card", "Apple Cash", "Savings", "Apple Card Savings", "Savings Account"].contains($0.displayName)
+            let name = $0.displayName.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
+            return $0.currencyCode == "USD" && ["apple card", "apple cash", "savings", "apple card savings",
+                "savings account", "savings with apple card"].contains(name)
         }
     }
 
@@ -44,34 +46,77 @@ struct WalletSource: LedgerSource {
                      merchant: t.merchantName, category: category)
     }
 
-    private func balance(_ value: CurrentBalance) -> Balance? {
-        let raw: FinanceKit.Balance
-        let type: String
-        switch value {
-        case .booked(let b), .availableAndBooked(_, let b): raw = b; type = "booked"
-        case .available(let b): raw = b; type = "available"
-        @unknown default: return nil
-        }
-        return Balance(amount: Entry.signed(raw.amount.amount, debit: raw.creditDebitIndicator == .debit),
-                       currency: raw.amount.currencyCode, type: type, observed: raw.asOfDate)
+    private func balance(_ raw: FinanceKit.Balance, type: String) -> Balance {
+        Balance(amount: Entry.signed(raw.amount.amount, debit: raw.creditDebitIndicator == .debit),
+                currency: raw.amount.currencyCode, type: type, observed: raw.asOfDate)
     }
 
     func snapshot() async throws -> Ledger {
         do {
             let allowed = try await accounts()
-            let ids = Set(allowed.map(\.id))
-            var result = Ledger(accounts: allowed.map { WalletAccount(id: $0.id.uuidString, name: $0.displayName) })
-            let balances = try await store.accountBalances(query: AccountBalanceQuery())
-            for i in result.accounts.indices {
-                let id = result.accounts[i].id
-                result.accounts[i].balance = balances.filter { $0.accountID.uuidString == id }
-                    .compactMap { balance($0.currentBalance) }.max { $0.observed < $1.observed }
+            var accountsByID = [UUID: WalletAccount]()
+            for item in allowed {
+                var account = WalletAccount(id: item.id.uuidString, name: item.displayName)
+                if case .liability = item { account.isLiability = true }
+                accountsByID[item.id] = account
             }
-            result.entries = try await store.transactions(query: TransactionQuery())
-                .filter { ids.contains($0.accountID) }.compactMap(Self.entry)
-            return result
+            guard !allowed.isEmpty else { return Ledger() }
+            for sample in try await store.accountBalances(query: AccountBalanceQuery()) {
+                if let booked = sample.booked {
+                    accountsByID[sample.accountID]?.observe(balance(booked, type: "booked"))
+                }
+                if let available = sample.available {
+                    accountsByID[sample.accountID]?.observe(balance(available, type: "available"))
+                }
+            }
+            try Task.checkCancellation()
+            let transactions = try await store.transactions(query: TransactionQuery())
+            // Re-read permissions before publishing. A removed account must disappear immediately.
+            let active = Set(try await accounts().map(\.id)).intersection(accountsByID.keys)
+            return Ledger(accounts: allowed.filter { active.contains($0.id) }.compactMap { accountsByID[$0.id] },
+                          entries: transactions.filter { active.contains($0.accountID) }.compactMap(Self.entry))
         } catch FinanceError.dataRestricted { throw AccessError.revoked }
     }
+
+    #if LIVE_FINANCEKIT
+    // Listen only while the app is visible. Coalesce activity and re-read the authorized
+    // snapshot instead of persisting history tokens or transaction data.
+    func updates(for ids: [UUID]) -> AsyncStream<Void> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task {
+                defer { continuation.finish() }
+                do {
+                    try await withThrowingTaskGroup(of: Void.self) { group in
+                        group.addTask {
+                            for try await _ in store.accountHistory() {
+                                try Task.checkCancellation()
+                                continuation.yield(())
+                            }
+                        }
+                        for id in ids {
+                            group.addTask {
+                                for try await _ in store.accountBalanceHistory(forAccountID: id) {
+                                    try Task.checkCancellation()
+                                    continuation.yield(())
+                                }
+                            }
+                            group.addTask {
+                                for try await _ in store.transactionHistory(forAccountID: id) {
+                                    try Task.checkCancellation()
+                                    continuation.yield(())
+                                }
+                            }
+                        }
+                        for try await _ in group {}
+                    }
+                } catch {
+                    if !Task.isCancelled { continuation.yield(()) }
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+    #endif
 
     func changes(account: String, since cursor: Data?) async throws -> Changes {
         do {

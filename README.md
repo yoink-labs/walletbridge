@@ -10,6 +10,12 @@ On an eligible iPhone running iOS 18 or later, tap **Choose Wallet transactions*
 
 Choosing again replaces the selection. Clear it in Overview or Privacy. Real data stays in memory for the session. File export, HTTPS and automatic delivery are available only in the demo. To leave the demo, tap **Exit demo**. If a demo connection is active, disconnect it first or use **Privacy → Clear local data** to remove it and its queue.
 
+## Connect accounts in the managed build
+
+After Apple grants ongoing access for the signed build, tap **Connect Wallet accounts** and choose eligible Apple Card, Apple Cash or Savings accounts and dates in Apple’s sheet. WalletBridge remembers only the reconnect preference. It checks Apple’s authorization on launch and when returning to the foreground. While active it observes FinanceKit account, balance and transaction changes and reloads authorized records. Pull down to refresh manually. Updates depend on the data Wallet has received.
+
+Current balances remain independent of the month shown. A card’s booked debit is displayed as an amount owed and a booked credit as a credit balance. Available and booked amounts are timestamped separately. Tap any account for that month’s activity or all shared dates, including pending items and payments. Search by merchant or category. **Privacy → Disconnect Wallet** clears the preference and loaded data. Revoke Apple’s authorization separately in Settings. No live data is sent to the reference receiver.
+
 ## Try the demo
 
 Open `WalletBridge.xcodeproj` in Xcode 26, choose the WalletBridge scheme and an iPhone simulator with iOS 17.4 or later. Run and select **Try the demo**. The simulator can show the picker with no available transactions. The checked-in project is generated from `project.yml`. After adding files, regenerate with `xcodegen generate` (tested with XcodeGen 2.46).
@@ -54,6 +60,6 @@ The app uses a single protected outbox, commits each account cursor with batches
 
 The default WalletBridge scheme uses the [transaction picker](https://developer.apple.com/documentation/financekitui/transactionpicker) capability in Signing/Picker.entitlements. Enable it on the App ID for device signing. The demo remains available from iOS 17.4.
 
-The WalletBridgeLive scheme uses the WalletLive configuration with LIVE_FINANCEKIT and Signing/Wallet.entitlements. It adds **Connect Wallet** for reading authorized account history and balances. The organization’s Account Holder must request [managed FinanceKit access](https://developer.apple.com/financekit/) for the shipping bundle ID. After approval, enable the capability and regenerate profiles. Verify the signed app and profile both grant financial-data before distribution. Forks require their own approval and signing configuration. Keep all real-data exports disabled pending confirmation of the applicable terms.
+The WalletBridgeLive scheme uses the WalletLive configuration with LIVE_FINANCEKIT and Signing/Wallet.entitlements. It adds **Connect Wallet accounts** for reading authorized account history and balances. The organization’s Account Holder must request [managed FinanceKit access](https://developer.apple.com/financekit/) for the shipping bundle ID. After approval, enable the capability and regenerate profiles. Verify the signed app and profile both grant financial-data before distribution. Forks require their own approval and signing configuration. Keep all real-data exports disabled pending confirmation of the applicable terms.
 
 Plan US iPhone distribution in Finance. Demonstrate the spending analysis and disclose each export mode in review. On a real phone check eligibility, complete statement reconciliation, partial ranges, revoked access while offline, restart during backfill, background scheduling and deletion. Do not commit financial records, credentials, signing keys or profiles. TestFlight distribution is separate from public App Store review.

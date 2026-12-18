@@ -15,6 +15,9 @@ final class Session {
     var notice: String?
     var loading = false
     var zone = TimeZone.current
+    private let connection = WalletConnection()
+    private var generation = UUID()
+    var monitoringInterrupted = false
     var delivery = Delivery(disk: Disk(directory: URL.applicationSupportDirectory
         .appendingPathComponent("Delivery", isDirectory: true)), vault: DeviceVault())
 
@@ -30,30 +33,36 @@ final class Session {
             return
         }
         notice = selected.entries.count == selectedCount ? nil : "Only USD transactions that were not rejected are shown."
+        connection.enabled = false
         ledger = selected
         mode = .selection
     }
 
     func open(_ kind: SourceKind, request: Bool = false) async {
         guard !loading, kind != .selection else { return }
+        let original = generation
         loading = true
-        defer { loading = false }
+        defer { if generation == original { loading = false } }
         notice = nil
         let selected: LedgerSource = kind == .demo ? DemoSource(zone: zone) : WalletSource()
-        let original = mode
         do {
-            if request { try await selected.authorize() }
+            if request {
+                try await selected.authorize()
+                guard generation == original, !Task.isCancelled else { return }
+            }
             let fresh = try await selected.snapshot()
-            guard original == mode, !Task.isCancelled else { return }
+            guard original == generation, !Task.isCancelled else { return }
             if let outbox = delivery.state, !outbox.permits(fresh) || outbox.destination.source != kind {
                 delivery.revoke()
                 schedule()
             }
+            connection.enabled = kind == .wallet
             ledger = fresh
             mode = kind
         } catch {
-            guard original == mode else { return }
+            guard original == generation, !Task.isCancelled else { return }
             if error is AccessError && kind == .wallet {
+                if (error as? AccessError) == .revoked { connection.enabled = false }
                 if delivery.state?.destination.source == .wallet { delivery.revoke(); schedule() }
                 notice = (error as? AccessError) == .unavailable ?
                     "Live Wallet access is unavailable in this build or on this device. Try the synthetic demo." :
@@ -67,7 +76,10 @@ final class Session {
     }
 
     func refresh() async {
-        guard let kind = mode ?? delivery.state?.destination.source, kind != .selection else { return }
+        guard !loading, let kind = connection.resume(current: mode, delivery: delivery.state?.destination.source) else { return }
+        #if !LIVE_FINANCEKIT
+        guard kind != .wallet else { return }
+        #endif
         if mode == nil, let scope = delivery.state?.destination.scope { zone = scope.zone }
         await open(kind)
         if mode == kind { await send(manual: false) }
@@ -94,7 +106,30 @@ final class Session {
         catch { notice = "Background refresh is unavailable. Reopen WalletBridge to sync." }
     }
 
+    #if LIVE_FINANCEKIT
+    func monitor(_ ids: [UUID]) async {
+        monitoringInterrupted = false
+        for await _ in WalletSource().updates(for: ids) {
+            do {
+                try await Task.sleep(for: .milliseconds(400))
+                while loading { try await Task.sleep(for: .milliseconds(100)) }
+            } catch { return }
+            guard !Task.isCancelled, mode == .wallet else { return }
+            await refresh()
+        }
+        if !Task.isCancelled && mode == .wallet { monitoringInterrupted = true }
+    }
+    #endif
+
+    func cancelLoad() {
+        generation = UUID()
+        loading = false
+    }
+
     func reset() {
+        cancelLoad()
+        connection.enabled = false
+        monitoringInterrupted = false
         delivery.disconnect()
         schedule()
         mode = nil
@@ -108,6 +143,11 @@ final class Session {
 struct WalletBridgeApp: App {
     @State private var session = Session()
     @Environment(\.scenePhase) private var phase
+
+    private var monitoredAccounts: [UUID]? {
+        guard phase == .active, session.mode == .wallet else { return nil }
+        return session.ledger.accounts.compactMap { UUID(uuidString: $0.id) }.sorted { $0.uuidString < $1.uuidString }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -131,11 +171,18 @@ struct WalletBridgeApp: App {
             .tint(accent)
             .privacySensitive()
             .overlay { if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() } }
+            #if LIVE_FINANCEKIT
+            .task(id: monitoredAccounts) {
+                if let ids = monitoredAccounts { await session.monitor(ids) }
+            }
+            #endif
             .onChange(of: phase, initial: true) { _, value in
                 if value == .active { Task { await session.refresh() } }
             }
         }
-        .backgroundTask(.appRefresh(refreshID)) { await session.refresh() }
+        .backgroundTask(.appRefresh(refreshID)) {
+            if await session.delivery.state?.destination.source == .demo { await session.refresh() }
+        }
     }
 }
 
@@ -170,6 +217,14 @@ struct Welcome: View {
                 }.frame(maxWidth: .infinity).frame(height: 220).accessibilityHidden(true)
                 Text("Your spending,\nyour records.").font(.largeTitle.bold())
                 Text("Review monthly purchases and refunds. Real Wallet data stays on this iPhone.")
+                if session.loading {
+                    HStack {
+                        ProgressView()
+                        Text("Updating accounts…")
+                        Spacer()
+                        Button("Cancel") { session.cancelLoad() }
+                    }
+                }
                 if let notice = session.notice { Text(notice).font(.callout); SettingsLinkView() }
                 if session.delivery.state == nil {
                     WalletAccess().controlSize(.large)
@@ -209,6 +264,10 @@ struct Privacy: View {
             }
             Section("On this iPhone") {
                 Text("We calculate spending locally. No Yoink account, analytics, ads or transaction server. Only demo records can be exported or sent to a destination. Its privacy policy and fees apply.")
+                if session.mode == .wallet {
+                    Text("WalletBridge remembers only that you turned on reconnect. Disconnect to stop refreshing and clear loaded records. To revoke access with Apple, use Settings.")
+                    Button("Disconnect Wallet", role: .destructive) { session.reset() }
+                }
                 Text("Clearing removes the token, delivery queue, cursors and loaded records. It cannot recall exported files, in-flight requests or delivered data. It leaves Apple’s permission unchanged.")
                 Button("Clear local data", role: .destructive) { confirm = true }
             }

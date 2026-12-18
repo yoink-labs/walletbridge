@@ -31,6 +31,33 @@ struct WalletAccount: Identifiable {
     let id: String
     let name: String
     var balance: Balance?
+    var available: Balance?
+    var isLiability = false
+
+    // Keep booked and available observations separate. Available credit isn't a debt.
+    mutating func observe(_ value: Balance) {
+        guard value.currency == "USD" else { return }
+        if value.type == "available" {
+            if available.map({ value.observed > $0.observed }) ?? true { available = value }
+        } else if value.type == "booked", balance.map({ value.observed > $0.observed }) ?? true {
+            balance = value
+        }
+    }
+
+    var primaryBalance: Balance? { balance ?? available }
+
+    var balanceLabel: String {
+        if let balance {
+            if isLiability { return balance.amount > 0 ? "Credit balance" : "Amount owed" }
+            return "Booked balance"
+        }
+        return available == nil ? "Balance unavailable" : "Available balance"
+    }
+
+    var displayedAmount: Decimal? {
+        if isLiability, let balance { return abs(balance.amount) }
+        return primaryBalance?.amount
+    }
 }
 
 struct Ledger {
@@ -51,6 +78,13 @@ struct Ledger {
     }
 
     var latestEntryDate: Date? { entries.map(\.date).max() }
+
+    func activity(for accountID: String, interval: DateInterval? = nil) -> [Entry] {
+        guard accounts.contains(where: { $0.id == accountID }) else { return [] }
+        return entries.filter { row in
+            row.account == accountID && (interval.map { row.date >= $0.start && row.date < $0.end } ?? true)
+        }.sorted { $0.date > $1.date }
+    }
 
 }
 
@@ -124,7 +158,7 @@ struct DemoSource: LedgerSource {
         let card = "demo-card", cash = "demo-cash", savings = "demo-savings"
         for (id, name, cents) in [(card, "Apple Card", -83741), (cash, "Apple Cash", 12480), (savings, "Savings", 425000)] {
             ledger.accounts.append(.init(id: id, name: name, balance: .init(
-                amount: Decimal(cents) / 100, currency: "USD", type: "booked", observed: now)))
+                amount: Decimal(cents) / 100, currency: "USD", type: "booked", observed: now), isLiability: id == card))
         }
         for offset in -5...0 {
             let month = report.month(now, offset: offset)
@@ -166,5 +200,25 @@ struct DemoSource: LedgerSource {
         let known = try cursor.map { try JSONDecoder().decode(Set<String>.self, from: $0) } ?? []
         let ids = Set(rows.map(\.id))
         return Changes(cursor: try JSONEncoder().encode(ids), entries: rows.filter { !known.contains($0.id) })
+    }
+}
+
+// Only the reconnect preference survives a relaunch. Apple owns the authorization.
+struct WalletConnection {
+    var defaults: UserDefaults = .standard
+    private let key = "reconnectWallet"
+
+    var enabled: Bool {
+        get { defaults.bool(forKey: key) }
+        nonmutating set {
+            if newValue { defaults.set(true, forKey: key) }
+            else { defaults.removeObject(forKey: key) }
+        }
+    }
+
+    func resume(current: SourceKind?, delivery: SourceKind?) -> SourceKind? {
+        if let current { return current == .selection ? nil : current }
+        if delivery == .demo { return .demo }
+        return enabled ? .wallet : nil
     }
 }

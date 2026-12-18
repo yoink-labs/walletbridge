@@ -15,6 +15,7 @@
 		64710B85CE09F5DD0249F057 /* WalletBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB77C7B49D003641CE01E53 /* WalletBridgeApp.swift */; };
 		6914115F0DE5349C66A11DF6 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B2F1766BF88EC3C36206C6 /* Ledger.swift */; };
 		6F4C9EC6F5AC5D8ECA3EBAA9 /* Delivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448A3D300FE6CB48AB71E179 /* Delivery.swift */; };
+		788985269BCC3C819DF26383 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 723F3B18531431EC74FF70BD /* PrivacyInfo.xcprivacy */; };
 		854AA44CAC5442201CBE5999 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB82D638654AD252C35E7974 /* ExportView.swift */; };
 		B986326FF1E05B0B3B9938D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A70A017CB77E30E4E842630 /* Assets.xcassets */; };
 		C47A7876B8E3F564084B305F /* WalletSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001EFBFF1CE66FF27205532B /* WalletSource.swift */; };
@@ -26,6 +27,7 @@
 		22D60E303C20274CE846944D /* Outbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outbox.swift; sourceTree = "<group>"; };
 		39B2F1766BF88EC3C36206C6 /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
 		448A3D300FE6CB48AB71E179 /* Delivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Delivery.swift; sourceTree = "<group>"; };
+		723F3B18531431EC74FF70BD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		828B59EEE91D4E6E1DEACCCB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8A70A017CB77E30E4E842630 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8AEC263EC143C5E6A2123AEB /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
@@ -45,6 +47,7 @@
 				AB82D638654AD252C35E7974 /* ExportView.swift */,
 				828B59EEE91D4E6E1DEACCCB /* Info.plist */,
 				192FD4DFA7EF1CAB4C26F663 /* Overview.swift */,
+				723F3B18531431EC74FF70BD /* PrivacyInfo.xcprivacy */,
 				C07EAFE9A184D761C226C884 /* WalletAccess.swift */,
 				CFB77C7B49D003641CE01E53 /* WalletBridgeApp.swift */,
 				001EFBFF1CE66FF27205532B /* WalletSource.swift */,
@@ -142,6 +145,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B986326FF1E05B0B3B9938D1 /* Assets.xcassets in Resources */,
+				788985269BCC3C819DF26383 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -252,7 +256,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Signing/Picker.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 64PUT29XZ8;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -275,7 +279,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Signing/Picker.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 64PUT29XZ8;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -417,7 +421,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Signing/Wallet.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 64PUT29XZ8;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
