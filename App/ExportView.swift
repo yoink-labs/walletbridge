@@ -25,6 +25,16 @@ struct SelectionForm: View {
                 DatePicker("Through", selection: end, in: scope.start..., displayedComponents: .date)
             } else { Text("Includes today and future posted transactions.") }
         }.environment(\.timeZone, scope.zone)
+        .onChange(of: scope.zone) { old, new in
+            // Changing the reporting zone should preserve the days shown on the pickers.
+            let before = Reporting(zone: old).calendar
+            let after = Reporting(zone: new).calendar
+            func move(_ date: Date) -> Date {
+                after.date(from: before.dateComponents([.year, .month, .day], from: date)) ?? date
+            }
+            scope.start = min(move(scope.start), Date())
+            scope.end = scope.end.map(move)
+        }
         .onChange(of: scope.start) { _, start in
             if let end = scope.end, end < start { scope.end = start }
         }
@@ -64,21 +74,33 @@ struct ExportView: View {
                 let file = Projection(scope: scope.wrappedValue, namespace: "local-files")
                     .file(session.ledger, format: format)
                 Section("Preview · \(file.transactions.count) transactions · \(file.balances.count) balances") {
-                    ScrollView(.horizontal) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            if format == .csv {
-                                Text(file.columns.joined(separator: ",")).bold()
-                                ForEach(file.transactions.prefix(3).indices, id: \.self) { index in
-                                    Text(file.csvRow(file.transactions[index]))
+                    let sample = Array(file.transactions.prefix(3)) + file.balances
+                    ForEach(sample.indices, id: \.self) { index in
+                        let row = sample[index]
+                        LabeledContent {
+                            Text([row["amount"], row["currency"]].compactMap { $0 }.joined(separator: " "))
+                                .monospacedDigit()
+                        } label: {
+                            Text(row["merchant"] ?? row["category"]?.capitalized ?? row["balance_type"]?.capitalized ?? "Transaction")
+                            Text(row["date"] ?? row["observed_at"] ?? "")
+                        }
+                    }
+                    DisclosureGroup("Exact fields and sample rows") {
+                        ScrollView(.horizontal) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                if format == .csv {
+                                    Text(file.columns.joined(separator: ",")).bold()
+                                    ForEach(file.transactions.prefix(3).indices, id: \.self) { index in
+                                        Text(file.csvRow(file.transactions[index]))
+                                    }
+                                } else {
+                                    Text((["op"] + file.columns).joined(separator: ", ")).bold()
+                                    ForEach(sample.indices, id: \.self) { index in
+                                        Text(jsonRow(sample[index]))
+                                    }
                                 }
-                            } else {
-                                Text((["op"] + file.columns).joined(separator: ", ")).bold()
-                                let sample = Array(file.transactions.prefix(3)) + file.balances
-                                ForEach(sample.indices, id: \.self) { index in
-                                    Text(jsonRow(sample[index]))
-                                }
-                            }
-                        }.font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                            }.font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                        }
                     }
                     if file.transactions.isEmpty { Text("No posted transactions in this selection.") }
                 }

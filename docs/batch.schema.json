@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WalletBridge batch v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "batch_id", "events"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "batch_id": {"$ref": "#/$defs/id"},
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["op", "account_id"],
+        "properties": {
+          "account_id": {"$ref": "#/$defs/id"}
+        },
+        "oneOf": [
+          {
+            "required": ["transaction_id", "date", "amount", "currency", "status"],
+            "properties": {
+              "op": {"const": "transaction.upsert"},
+              "transaction_id": {"$ref": "#/$defs/id"},
+              "date": {"type": "string", "format": "date"},
+              "amount": {"$ref": "#/$defs/amount"},
+              "currency": {"$ref": "#/$defs/currency"},
+              "status": {"const": "posted"},
+              "merchant": {"type": "string"},
+              "category": {"type": "string"}
+            }
+          },
+          {
+            "required": ["transaction_id"],
+            "properties": {
+              "op": {"const": "transaction.delete"},
+              "transaction_id": {"$ref": "#/$defs/id"}
+            }
+          },
+          {
+            "required": ["balance_type", "amount", "currency", "observed_at"],
+            "properties": {
+              "op": {"const": "balance.snapshot"},
+              "balance_type": {"enum": ["booked", "available"]},
+              "amount": {"$ref": "#/$defs/amount"},
+              "currency": {"$ref": "#/$defs/currency"},
+              "observed_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "amount": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$"},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+  }
+}

@@ -1,0 +1,1 @@
+{"batch_id":"demo-batch-001","events":[{"account_id":"demo-card","amount":"-12.50","currency":"USD","date":"2026-12-03","merchant":"Example Cafe","op":"transaction.upsert","status":"posted","transaction_id":"demo-42"}],"schema_version":1}

@@ -115,16 +115,7 @@ struct DemoSource: LedgerSource {
         }
         for offset in -5...0 {
             let month = report.month(now, offset: offset)
-            var serial = 0
-            func add(_ day: Int, _ name: String, _ cents: Int, _ category: Category = .purchase,
-                     _ account: String = card, _ status: Status = .posted) {
-                let date = report.calendar.date(byAdding: .day, value: day - 1, to: month)!
-                guard date <= now else { return }
-                ledger.entries.append(Entry(id: "\(report.day(month))-\(serial)", account: account,
-                    date: date, amount: Decimal(cents) / 100, currency: "USD", status: status,
-                    merchant: name, category: category))
-            }
-            let rows: [(Int, String, Int, Category, String, Status)] = [
+            var rows: [(Int, String, Int, Category, String, Status)] = [
                 (1, "Market Street Grocer", -8764 + offset * 247, .purchase, card, .posted),
                 (2, "Metro Transit", -325, .purchase, cash, .posted),
                 (3, "Café Luna", -1250, .purchase, card, .posted),
@@ -144,13 +135,14 @@ struct DemoSource: LedgerSource {
                 (24, "Oak Hardware", -12300, .purchase, card, .posted),
                 (28, "Alpine Rail", -9100 + offset * 1628, .purchase, card, .posted)
             ]
-            for row in rows {
-                serial += 1
-                add(row.0, row.1, row.2, row.3, row.4, row.5)
-            }
-            if offset == 0 {
-                serial += 1
-                add(1, "City Parking", -800, .purchase, card, .pending)
+            if offset == 0 { rows.append((1, "City Parking", -800, .purchase, card, .pending)) }
+            for (serial, row) in rows.enumerated() {
+                let (day, name, cents, category, account, status) = row
+                let date = report.calendar.date(byAdding: .day, value: day - 1, to: month)!
+                guard date <= now else { continue }
+                ledger.entries.append(Entry(id: "\(report.day(month))-\(serial + 1)", account: account,
+                    date: date, amount: Decimal(cents) / 100, currency: "USD", status: status,
+                    merchant: name, category: category))
             }
         }
         return ledger

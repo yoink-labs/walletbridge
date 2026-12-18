@@ -9,6 +9,14 @@ targets:
     sources:
       - App
       - Sources/WalletCore
+    postBuildScripts:
+      - name: Remove file provider metadata before signing
+        basedOnDependencyAnalysis: false
+        script: |
+          bundle="$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          if [ -d "$bundle" ] && /usr/bin/xattr "$bundle" | /usr/bin/grep -q '^com.apple.FinderInfo$'; then
+            /usr/bin/xattr -d com.apple.FinderInfo "$bundle"
+          fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yoinklabs.walletbridge

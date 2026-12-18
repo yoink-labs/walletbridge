@@ -67,8 +67,10 @@ final class Session {
 
     func refresh() async {
         guard let kind = mode ?? delivery.state?.destination.source else { return }
+        if mode == nil, let scope = delivery.state?.destination.scope { zone = scope.zone }
         await open(kind)
         if mode == kind { await send(manual: false) }
+        else if delivery.state != nil { schedule() }
     }
 
     func send(manual: Bool) async {
@@ -121,6 +123,7 @@ struct WalletBridgeApp: App {
                 }
             }
             .environment(session)
+            .environment(\.timeZone, session.zone)
             .tint(accent)
             .privacySensitive()
             .overlay { if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() } }

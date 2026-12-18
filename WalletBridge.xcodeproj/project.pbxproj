@@ -87,6 +87,7 @@
 			buildPhases = (
 				831593BE0B32F0293241D560 /* Sources */,
 				663B4E75D0B785E34E08EA9F /* Resources */,
+				988B8C4317880E2EBADBA068 /* Remove file provider metadata before signing */,
 			);
 			buildRules = (
 			);
@@ -142,6 +143,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		988B8C4317880E2EBADBA068 /* Remove file provider metadata before signing */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Remove file provider metadata before signing";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "bundle=\"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\nif [ -d \"$bundle\" ] && /usr/bin/xattr \"$bundle\" | /usr/bin/grep -q '^com.apple.FinderInfo$'; then\n  /usr/bin/xattr -d com.apple.FinderInfo \"$bundle\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		831593BE0B32F0293241D560 /* Sources */ = {
