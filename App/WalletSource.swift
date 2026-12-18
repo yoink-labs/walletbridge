@@ -26,7 +26,7 @@ struct WalletSource: LedgerSource {
         }
     }
 
-    private func entry(_ t: FinanceKit.Transaction) -> Entry? {
+    static func entry(_ t: FinanceKit.Transaction) -> Entry? {
         guard t.status != .rejected, t.transactionAmount.currencyCode == "USD" else { return nil }
         let debit = t.creditDebitIndicator == .debit
         let category: Category
@@ -68,7 +68,7 @@ struct WalletSource: LedgerSource {
                     .compactMap { balance($0.currentBalance) }.max { $0.observed < $1.observed }
             }
             result.entries = try await store.transactions(query: TransactionQuery())
-                .filter { ids.contains($0.accountID) }.compactMap(entry)
+                .filter { ids.contains($0.accountID) }.compactMap(Self.entry)
             return result
         } catch FinanceError.dataRestricted { throw AccessError.revoked }
     }
@@ -84,7 +84,7 @@ struct WalletSource: LedgerSource {
             for try await page in store.transactionHistory(forAccountID: id, since: token, isMonitoring: false) {
                 for item in page.inserted + page.updated {
                     let key = item.id.uuidString
-                    changed[key] = entry(item)
+                    changed[key] = Self.entry(item)
                     removed.remove(key)
                 }
                 for key in page.deleted.map(\.uuidString) {

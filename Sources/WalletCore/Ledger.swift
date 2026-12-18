@@ -1,6 +1,6 @@
 import Foundation
 
-enum SourceKind: String, Codable { case demo, wallet }
+enum SourceKind: String, Codable { case demo, wallet, selection }
 enum AccessError: Error { case unavailable, revoked, historyReset }
 enum Category: String, Codable { case purchase, refund, payment, transfer, other, review }
 enum Status: String, Codable { case posted, pending }
@@ -39,6 +39,19 @@ struct Ledger {
     // nil means the beginning of shared history cannot be verified.
     var completeFrom: Date?
     var refreshed = Date()
+
+    // The system picker returns transactions without account names or balances.
+    static func selected(_ entries: [Entry]) -> Ledger {
+        let rows = entries.filter { $0.currency == "USD" }
+        let ids = Set(rows.map(\.account)).sorted()
+        let accounts = ids.enumerated().map { index, id in
+            WalletAccount(id: id, name: "Wallet account \(index + 1)")
+        }
+        return Ledger(accounts: accounts, entries: rows)
+    }
+
+    var latestEntryDate: Date? { entries.map(\.date).max() }
+
 }
 
 struct Changes {

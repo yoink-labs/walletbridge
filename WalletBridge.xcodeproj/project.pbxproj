@@ -10,6 +10,7 @@
 		1FF61227D6F02BE773265859 /* Overview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192FD4DFA7EF1CAB4C26F663 /* Overview.swift */; };
 		29666B88752E1D9AD9AECF09 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AEC263EC143C5E6A2123AEB /* Export.swift */; };
 		328E09B54D4FACA73701EA6E /* Connections.swift in Sources */ = {isa = PBXBuildFile; fileRef = C97E2D5CD8F7A680A3282644 /* Connections.swift */; };
+		550372697E4B334871EFB35C /* WalletAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07EAFE9A184D761C226C884 /* WalletAccess.swift */; };
 		572EA0790F0F1E0B01CFD208 /* Outbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D60E303C20274CE846944D /* Outbox.swift */; };
 		64710B85CE09F5DD0249F057 /* WalletBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB77C7B49D003641CE01E53 /* WalletBridgeApp.swift */; };
 		6914115F0DE5349C66A11DF6 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B2F1766BF88EC3C36206C6 /* Ledger.swift */; };
@@ -30,6 +31,7 @@
 		8AEC263EC143C5E6A2123AEB /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
 		8D31CD0FBE8E020BB1ACE37A /* WalletBridge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WalletBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB82D638654AD252C35E7974 /* ExportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportView.swift; sourceTree = "<group>"; };
+		C07EAFE9A184D761C226C884 /* WalletAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletAccess.swift; sourceTree = "<group>"; };
 		C97E2D5CD8F7A680A3282644 /* Connections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connections.swift; sourceTree = "<group>"; };
 		CFB77C7B49D003641CE01E53 /* WalletBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletBridgeApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -43,6 +45,7 @@
 				AB82D638654AD252C35E7974 /* ExportView.swift */,
 				828B59EEE91D4E6E1DEACCCB /* Info.plist */,
 				192FD4DFA7EF1CAB4C26F663 /* Overview.swift */,
+				C07EAFE9A184D761C226C884 /* WalletAccess.swift */,
 				CFB77C7B49D003641CE01E53 /* WalletBridgeApp.swift */,
 				001EFBFF1CE66FF27205532B /* WalletSource.swift */,
 			);
@@ -178,6 +181,7 @@
 				6914115F0DE5349C66A11DF6 /* Ledger.swift in Sources */,
 				572EA0790F0F1E0B01CFD208 /* Outbox.swift in Sources */,
 				1FF61227D6F02BE773265859 /* Overview.swift in Sources */,
+				550372697E4B334871EFB35C /* WalletAccess.swift in Sources */,
 				64710B85CE09F5DD0249F057 /* WalletBridgeApp.swift in Sources */,
 				C47A7876B8E3F564084B305F /* WalletSource.swift in Sources */,
 			);
@@ -246,8 +250,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Signing/Picker.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 64PUT29XZ8;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -268,8 +273,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Signing/Picker.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 64PUT29XZ8;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -285,6 +291,62 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		CC200BE4E0C99215C12387AB /* WalletLive */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = WalletLive;
 		};
 		D38BD5C5E60DAEAF1EC0DC13 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -349,6 +411,30 @@
 			};
 			name = Debug;
 		};
+		E4839D0FF2CF9F0024A40BD2 /* WalletLive */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Signing/Wallet.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 64PUT29XZ8;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yoinklabs.walletbridge;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LIVE_FINANCEKIT";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = WalletLive;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -357,6 +443,7 @@
 			buildConfigurations = (
 				D38BD5C5E60DAEAF1EC0DC13 /* Debug */,
 				16BB157D5282A853C675755A /* Release */,
+				CC200BE4E0C99215C12387AB /* WalletLive */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -366,6 +453,7 @@
 			buildConfigurations = (
 				628991EF11E66EC3400155B3 /* Debug */,
 				4C9EF710015F1088DBF60831 /* Release */,
+				E4839D0FF2CF9F0024A40BD2 /* WalletLive */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

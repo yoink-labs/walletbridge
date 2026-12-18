@@ -113,7 +113,7 @@ final class Delivery {
     }
 
     func approve(_ destination: Destination, token: String) throws {
-        guard state == nil, Destination.validate(destination.url.absoluteString) == destination.url,
+        guard destination.source == .demo, state == nil, Destination.validate(destination.url.absoluteString) == destination.url,
               !destination.scope.accounts.isEmpty else { throw Failure.rejected }
         try vault.write(token)
         do { try commit(Outbox(destination: destination)) }
@@ -155,7 +155,7 @@ final class Delivery {
     }
 
     func run(source: LedgerSource, kind: SourceKind, manual: Bool) async {
-        guard !busy, let initial = state, initial.destination.source == kind,
+        guard kind == .demo, !busy, let initial = state, initial.destination.source == kind,
               initial.failure != .credentials, !initial.paused, (manual || initial.automatic),
               initial.retryAt.map({ $0 <= Date() }) ?? true else { return }
         busy = true

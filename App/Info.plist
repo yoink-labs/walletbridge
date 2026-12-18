@@ -29,7 +29,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.finance</string>
 	<key>NSFinancialDataUsageDescription</key>
-	<string>Review balances and spending on this iPhone and export only the records you select.</string>
+	<string>Review spending on this iPhone from transactions you select or accounts you authorize. Real records stay on this iPhone.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

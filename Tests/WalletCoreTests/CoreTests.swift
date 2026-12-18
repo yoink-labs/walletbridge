@@ -244,3 +244,39 @@ extension DeliveryTests {
         XCTAssertEqual(restored.queue, outbox.queue)
     }
 }
+
+extension CoreTests {
+    func testSelectionIsPartialAndOnlyIncludesSelectedUSDRecords() async throws {
+        let demoLedger = try await demo.snapshot()
+        let pair = demoLedger.entries.filter { $0.merchant == "Café Luna" && report.month($0.date) == report.month(now) }
+        XCTAssertEqual(pair.count, 2)
+        let foreign = Entry(id: "unrelated", account: "unselected", date: now, amount: -500,
+                            currency: "EUR", status: .posted, merchant: nil, category: .purchase)
+        let selection = Ledger.selected(pair + [foreign])
+        XCTAssertEqual(selection.entries, pair)
+        XCTAssertEqual(selection.accounts.map(\.id), ["demo-card"])
+        XCTAssertNil(selection.accounts.first?.balance)
+        XCTAssertEqual(selection.latestEntryDate, pair.first?.date)
+        let summary = report.summary(selection, month: now)
+        XCTAssertEqual(summary.spending, 25)
+        XCTAssertFalse(summary.complete)
+        XCTAssertNil(summary.change)
+        XCTAssertTrue(Ledger.selected([]).accounts.isEmpty)
+    }
+}
+
+extension DeliveryTests {
+    func testRealDataCannotAuthorizeDelivery() async throws {
+        let mock = Mock([204])
+        let sync = Delivery(disk: disk, vault: vault, transport: mock)
+        defer { sync.disconnect() }
+        for source in [SourceKind.selection, .wallet] {
+            let selected = Destination(url: destination.url, source: source, scope: scope)
+            XCTAssertThrowsError(try sync.approve(selected, token: "fixture"))
+        }
+        XCTAssertNil(try disk.load())
+        XCTAssertTrue(vault.value.isEmpty)
+        let requests = await mock.requests
+        XCTAssertTrue(requests.isEmpty)
+    }
+}

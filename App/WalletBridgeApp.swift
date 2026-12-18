@@ -18,23 +18,24 @@ final class Session {
     var delivery = Delivery(disk: Disk(directory: URL.applicationSupportDirectory
         .appendingPathComponent("Delivery", isDirectory: true)), vault: DeviceVault())
 
-    var source: LedgerSource {
-        if mode == .wallet { return WalletSource() }
-        return DemoSource(zone: zone)
-    }
-
     var reporting: Reporting { Reporting(zone: zone) }
 
-    var canDeliver: Bool {
-        #if LIVE_FINANCEKIT && LIVE_DELIVERY
-        true
-        #else
-        mode == .demo
-        #endif
+    var canDeliver: Bool { mode == .demo }
+
+    func showSelection(_ entries: [Entry], selectedCount: Int) {
+        guard !loading, delivery.state == nil, mode == nil || mode == .selection else { return }
+        let selected = Ledger.selected(entries)
+        guard !selected.entries.isEmpty else {
+            notice = "No supported transactions selected. Choose USD records that were not rejected."
+            return
+        }
+        notice = selected.entries.count == selectedCount ? nil : "Only USD transactions that were not rejected are shown."
+        ledger = selected
+        mode = .selection
     }
 
     func open(_ kind: SourceKind, request: Bool = false) async {
-        guard !loading else { return }
+        guard !loading, kind != .selection else { return }
         loading = true
         defer { loading = false }
         notice = nil
@@ -66,7 +67,7 @@ final class Session {
     }
 
     func refresh() async {
-        guard let kind = mode ?? delivery.state?.destination.source else { return }
+        guard let kind = mode ?? delivery.state?.destination.source, kind != .selection else { return }
         if mode == nil, let scope = delivery.state?.destination.scope { zone = scope.zone }
         await open(kind)
         if mode == kind { await send(manual: false) }
@@ -75,7 +76,7 @@ final class Session {
 
     func send(manual: Bool) async {
         guard let mode, canDeliver else { return }
-        await delivery.run(source: source, kind: mode, manual: manual)
+        await delivery.run(source: DemoSource(zone: zone), kind: mode, manual: manual)
         if delivery.problem == .access {
             ledger = Ledger()
             self.mode = nil
@@ -116,10 +117,13 @@ struct WalletBridgeApp: App {
                 } else {
                     TabView {
                         NavigationStack { Overview() }.tabItem { Label("Overview", systemImage: "chart.bar.fill") }
-                        NavigationStack { ExportView() }.tabItem { Label("Export", systemImage: "square.and.arrow.up") }
-                        NavigationStack { Connections() }.tabItem { Label("Connections", systemImage: "link") }
+                        if session.mode == .demo {
+                            NavigationStack { ExportView() }.tabItem { Label("Export", systemImage: "square.and.arrow.up") }
+                            NavigationStack { Connections() }.tabItem { Label("Connections", systemImage: "link") }
+                        }
                         NavigationStack { Privacy() }.tabItem { Label("Privacy", systemImage: "lock.shield") }
                     }
+                    .id(session.mode)
                 }
             }
             .environment(session)
@@ -165,19 +169,15 @@ struct Welcome: View {
                     }
                 }.frame(maxWidth: .infinity).frame(height: 220).accessibilityHidden(true)
                 Text("Your spending,\nyour records.").font(.largeTitle.bold())
-                Text("Review monthly purchases and refunds. Save a file or send records to a dashboard you control.")
-                Label("Balances and transactions stay on this iPhone until you choose to export.", systemImage: "lock.shield")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("Review monthly purchases and refunds. Real Wallet data stays on this iPhone.")
                 if let notice = session.notice { Text(notice).font(.callout); SettingsLinkView() }
-                VStack(spacing: 12) {
-                    Button { Task { await session.open(.demo) } } label: {
-                        Text("Try the demo").frame(maxWidth: .infinity)
-                    }.buttonStyle(.borderedProminent)
-                    Button { Task { await session.open(.wallet, request: true) } } label: {
-                        Text("Connect Wallet").frame(maxWidth: .infinity)
-                    }.buttonStyle(.bordered)
-                }.controlSize(.large).disabled(session.loading)
-                Text("The demo uses only synthetic data. Connect Wallet asks Apple for permission to read the accounts you choose.")
+                if session.delivery.state == nil {
+                    WalletAccess().controlSize(.large)
+                }
+                Button { Task { await session.open(.demo) } } label: {
+                    Text("Try the demo").frame(maxWidth: .infinity)
+                }.buttonStyle(.bordered).controlSize(.large).disabled(session.loading)
+                Text("Explore file exports and dashboard delivery with fictional records in the demo.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if session.delivery.state != nil || session.delivery.problem == .storage {
                     Button("Clear local data", role: .destructive) { session.reset() }
@@ -197,13 +197,18 @@ struct Privacy: View {
     var body: some View {
         List {
             Section("Wallet access") {
-                Text(session.mode == .demo ? "Synthetic demo · No Wallet data" : "Connected to Wallet")
+                if session.mode == .selection {
+                    Text("Only the transactions you selected are in memory. There is no ongoing account access.")
+                } else {
+                    Text(session.mode == .demo ? "Synthetic demo · No Wallet data" : "Connected to Wallet")
+                }
+                PrivacyPolicyLink()
                 Text("Eligible US accounts include Apple Card, Apple Cash and Savings. Apple Card Family participants and Apple Cash Family children are excluded. Other cards, unshared accounts and dates outside your permission may be missing.")
                 Text("Change or revoke financial data access in iPhone Settings.")
                 SettingsLinkView()
             }
             Section("On this iPhone") {
-                Text("We calculate spending locally. No Yoink account, analytics, ads or transaction server. Only approved records go to your destination. Its privacy policy and fees apply.")
+                Text("We calculate spending locally. No Yoink account, analytics, ads or transaction server. Only demo records can be exported or sent to a destination. Its privacy policy and fees apply.")
                 Text("Clearing removes the token, delivery queue, cursors and loaded records. It cannot recall exported files, in-flight requests or delivered data. It leaves Apple’s permission unchanged.")
                 Button("Clear local data", role: .destructive) { confirm = true }
             }

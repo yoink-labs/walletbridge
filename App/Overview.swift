@@ -60,7 +60,7 @@ struct Overview: View {
                     Label("Needs review (\(summary.review.count))", systemImage: "questionmark.circle")
                 }
             }
-            Section("Account balances") {
+            Section(session.mode == .selection ? "Selected accounts" : "Account balances") {
                 if ledger.accounts.isEmpty { Text("No eligible shared accounts. Check Privacy for eligibility and Settings.") }
                 ForEach(ledger.accounts) { account in
                     NavigationLink {
@@ -70,7 +70,12 @@ struct Overview: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             LabeledContent {
-                                Text(account.balance?.amount.usd ?? "Unavailable").monospacedDigit()
+                                if session.mode == .selection {
+                                    let count = ledger.entries.filter { $0.account == account.id && report.month($0.date) == report.month(date) }.count
+                                    Text("\(count) selected")
+                                } else {
+                                    Text(account.balance?.amount.usd ?? "Unavailable").monospacedDigit()
+                                }
                             } label: {
                                 Label(account.name, systemImage: account.name == "Apple Card" ? "creditcard" : "banknote")
                             }
@@ -80,6 +85,14 @@ struct Overview: View {
                             }
                         }
                     }
+                }
+            }
+            if session.mode == .selection {
+                Section("Wallet selection") {
+                    Text("Totals reflect only the transactions you chose. Balances and ongoing access are unavailable with this selection.")
+                    if let notice = session.notice { Text(notice) }
+                    WalletAccess()
+                    Button("Clear selection and return to Welcome", role: .destructive) { session.reset() }
                 }
             }
             Section("Monthly spending") {
@@ -100,8 +113,20 @@ struct Overview: View {
                 .foregroundStyle(.secondary).listRowBackground(Color.clear)
         }
         .navigationTitle("Overview")
+        .onChange(of: ledger.refreshed, initial: true) { _, _ in
+            if session.mode == .selection, let latest = ledger.latestEntryDate { date = latest }
+        }
         .toolbar {
-            if session.mode == .demo { ToolbarItem(placement: .topBarTrailing) { Label("Demo", systemImage: "sparkles").labelStyle(.titleAndIcon).foregroundStyle(accent) } }
+            if session.mode == .selection { ToolbarItem(placement: .topBarTrailing) { Text("Selection").foregroundStyle(accent) } }
+            if session.mode == .demo {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if session.delivery.state == nil {
+                        Button("Exit demo") { session.reset() }
+                    } else {
+                        Label("Demo", systemImage: "sparkles").labelStyle(.titleAndIcon).foregroundStyle(accent)
+                    }
+                }
+            }
         }
         .refreshable { await session.refresh() }
     }

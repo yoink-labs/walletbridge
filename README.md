@@ -1,19 +1,25 @@
 # WalletBridge
 
-Review monthly spending on iPhone, save CSV or JSON to Files and optionally deliver records to one HTTPS endpoint you control. Free, MIT-licensed, no login, ads, analytics or Yoink transaction service.
+Review monthly spending on iPhone from Wallet transactions you choose. Try CSV and JSON files and delivery to your own HTTPS endpoint with fictional records. Free, MIT-licensed, no login, ads, analytics or Yoink transaction service.
 
 [Release tracker](https://github.com/yoink-labs/walletbridge/issues/1) · [Privacy](docs/privacy.md) · [Security](SECURITY.md) · [Batch schema](docs/batch.schema.json)
 
-## Try it
+## Choose Wallet transactions
 
-Open `WalletBridge.xcodeproj` in Xcode 26, choose the WalletBridge scheme and an iPhone simulator with iOS 17.4 or later. Run and select **Try the demo**. No signing team or entitlement is needed for the simulator. The checked-in project is generated from `project.yml`. After adding files, regenerate with `xcodegen generate` (tested with XcodeGen 2.46).
+On an eligible iPhone running iOS 18 or later, tap **Choose Wallet transactions**, select transactions in Apple’s picker and share them with WalletBridge. The overview opens to the latest selected month. Only supported USD records are shown. The picker provides no balances or ongoing access. Month totals are partial, and account numbers in the UI are temporary labels.
+
+Choosing again replaces the selection. Clear it in Overview or Privacy. Real data stays in memory for the session. File export, HTTPS and automatic delivery are available only in the demo. To leave the demo, tap **Exit demo**. If a demo connection is active, disconnect it first or use **Privacy → Clear local data** to remove it and its queue.
+
+## Try the demo
+
+Open `WalletBridge.xcodeproj` in Xcode 26, choose the WalletBridge scheme and an iPhone simulator with iOS 17.4 or later. Run and select **Try the demo**. The simulator can show the picker with no available transactions. The checked-in project is generated from `project.yml`. After adding files, regenerate with `xcodegen generate` (tested with XcodeGen 2.46).
 
 1. Switch to the previous month in Overview for a complete comparison. Tap spending, a balance or Needs review to inspect records.
 2. Choose accounts, dates and a reporting time zone in Export. Expand the exact sample rows and save a file. JSON optionally includes current balance observations. CSV always has one row per posted transaction.
 3. To try delivery, configure a dedicated HTTPS receiver and a scoped write token. Test with a fictional café purchase, review the destination, accounts and fields, then approve. **Send now** sends changes. Automatic sync starts off. Disconnect before changing destinations or scope.
 4. Privacy → Clear local data returns to Welcome. Copies already saved or sent remain at the destination.
 
-The default binary is a synthetic demo. Connect Wallet explains unavailable access and links to Settings. Demo approvals cannot authorize live records. The app supports one destination, one device and posted records. Pending synchronization, vendor connectors and statement import are outside this version.
+Demo approvals cannot authorize live records. The app supports one destination, one device and posted records. Pending synchronization, vendor connectors and statement import are outside this version.
 
 ## Local checks
 
@@ -46,6 +52,8 @@ The app uses a single protected outbox, commits each account cursor with batches
 
 ## Live release gates
 
-Use a paid organization team and a unique shipping bundle ID. The account holder must request Apple's [managed FinanceKit entitlement](https://developer.apple.com/financekit/) and configure provisioning. Independent forks require their own approval. For a provisioned build, add the Boolean [FinanceKit entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.financekit) to the target and define LIVE_FINANCEKIT. The usage string is in Info.plist. Keep LIVE_DELIVERY off until Apple's applicable agreements and review requirements allow user-directed HTTPS and automatic exports. Verify file export permissions before distributing a live build.
+The default WalletBridge scheme uses the [transaction picker](https://developer.apple.com/documentation/financekitui/transactionpicker) capability in Signing/Picker.entitlements. Enable it on the App ID for device signing. The demo remains available from iOS 17.4.
+
+The WalletBridgeLive scheme uses the WalletLive configuration with LIVE_FINANCEKIT and Signing/Wallet.entitlements. It adds **Connect Wallet** for reading authorized account history and balances. The organization’s Account Holder must request [managed FinanceKit access](https://developer.apple.com/financekit/) for the shipping bundle ID. After approval, enable the capability and regenerate profiles. Verify the signed app and profile both grant financial-data before distribution. Forks require their own approval and signing configuration. Keep all real-data exports disabled pending confirmation of the applicable terms.
 
 Plan US iPhone distribution in Finance. Demonstrate the spending analysis and disclose each export mode in review. On a real phone check eligibility, complete statement reconciliation, partial ranges, revoked access while offline, restart during backfill, background scheduling and deletion. Do not commit financial records, credentials, signing keys or profiles. TestFlight distribution is separate from public App Store review.
