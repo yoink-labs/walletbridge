@@ -2,7 +2,7 @@
 
 Review monthly spending on iPhone from Wallet transactions you choose. Try CSV and JSON files and delivery to your own HTTPS endpoint with fictional records. Free, MIT-licensed, no login, ads, analytics or Yoink transaction service.
 
-[Release tracker](https://github.com/yoink-labs/walletbridge/issues/1) · [Privacy](docs/privacy.md) · [Security](SECURITY.md) · [Batch schema](docs/batch.schema.json)
+[Privacy](docs/privacy.md) · [Security](SECURITY.md) · [Batch schema](docs/batch.schema.json)
 
 ## Choose Wallet transactions
 
